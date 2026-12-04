@@ -18,7 +18,7 @@ namespace foodies_api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.5")
+                .HasAnnotation("ProductVersion", "10.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -31,7 +31,7 @@ namespace foodies_api.Migrations
                     b.Property<string>("Alias")
                         .HasColumnType("text");
 
-                    b.Property<List<string>>("Categories")
+                    b.PrimitiveCollection<List<string>>("Categories")
                         .HasColumnType("text[]");
 
                     b.Property<string>("City")
@@ -81,6 +81,33 @@ namespace foodies_api.Migrations
                     b.ToTable("Businesses");
                 });
 
+            modelBuilder.Entity("foodies_api.Models.Entities.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Rating")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Reviews");
+                });
+
             modelBuilder.Entity("foodies_api.Models.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -98,6 +125,12 @@ namespace foodies_api.Migrations
 
                     b.Property<string>("LastName")
                         .HasColumnType("text");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Password")
                         .HasColumnType("text");
@@ -143,6 +176,17 @@ namespace foodies_api.Migrations
                     b.ToTable("UserLikeBusinesses");
                 });
 
+            modelBuilder.Entity("foodies_api.Models.Entities.Review", b =>
+                {
+                    b.HasOne("foodies_api.Models.Entities.User", "User")
+                        .WithMany("Reviews")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("foodies_api.Models.Entities.UserLikeBusiness", b =>
                 {
                     b.HasOne("foodies_api.Models.Entities.Business", "Business")
@@ -169,6 +213,8 @@ namespace foodies_api.Migrations
 
             modelBuilder.Entity("foodies_api.Models.Entities.User", b =>
                 {
+                    b.Navigation("Reviews");
+
                     b.Navigation("UserLikeBusinesses");
                 });
 #pragma warning restore 612, 618

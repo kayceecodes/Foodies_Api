@@ -1,5 +1,4 @@
 using foodies_api.Models;
-using Microsoft.AspNetCore.Mvc;
 using foodies_api.Models.Entities;
 using foodies_api.Models.Dtos.Requests;
 using foodies_api.Interfaces.Services;
@@ -24,7 +23,6 @@ public static class UserEndpoints
         })
         .WithName("Get Users")
         .Accepts<string>("application/json")
-        .Produces<ApiResult<List<User>>>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest);
 
         app.MapGet("/api/users/me", async Task<IResult> (HttpContext httpContext, IUsersService usersService) =>

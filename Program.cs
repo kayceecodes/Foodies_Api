@@ -17,19 +17,19 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
-var AllowLocalDevelopment = "AllowLocalDevelopment";
+var allowLocalDevelopment = "AllowLocalDevelopment";
 
 var connectionString = configuration["ConnectionStrings:DefaultConnection"];
-string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+var isProduction = builder.Environment.IsProduction();
 
-if (environment == "Production") // Production in Docker read from files
+if (isProduction) // Production in Docker read from files
 {
     var secrets = await ContainerSecrets.ReadSecrets(configuration);
     builder.Configuration["JwtSettings:Key"] = secrets.JwtKey;
     connectionString = secrets.ConnectionString;
 }
 
-var CorsPolicies = new Action<CorsPolicyBuilder>(policy =>
+var corsPolicies = new Action<CorsPolicyBuilder>(policy =>
 {
     policy.WithOrigins("https://foodies-client-theta.vercel.app","http://localhost:3000", "https://localhost:3000", "http://localhost:3001", "https://localhost:3001")
         .WithHeaders("Authorization", "Content-Type")
@@ -37,18 +37,14 @@ var CorsPolicies = new Action<CorsPolicyBuilder>(policy =>
         .AllowCredentials();
 });
 
-builder.Services.AddCors(options => options.AddPolicy(name: AllowLocalDevelopment, CorsPolicies));
+builder.Services.AddCors(options => options.AddPolicy(name: allowLocalDevelopment, corsPolicies));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
 
     options.UseNpgsql(connectionString);
-    //options.EnableSensitiveDataLogging();
-    //options.LogTo(Console.WriteLine, LogLevel.Information);
+    options.LogTo(Console.WriteLine, LogLevel.Information);
 });
-
-if (environment == "Development")
-    builder.Services.AddDbContext<DevAppDbContext>();
 
 builder.Services.AddProblemDetails();
 
@@ -69,6 +65,7 @@ builder.Services.AddScoped<IBusinessRepository, BusinessRepository>();
 builder.Services.AddScoped<IUsersService, UsersService>();
 builder.Services.AddScoped<IUsersRepository, UsersRepository>();
 builder.Services.AddScoped<IFoodiesYelpService, FoodiesYelpService>();
+// builder.Services.AddScoped<IReviewsRepository, ReviewsRepository>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -141,6 +138,12 @@ app.UseStatusCodePages(async context =>
     await context.HttpContext.Response.WriteAsJsonAsync(problem);
 });
 
+await using (var scope = app.Services.CreateAsyncScope()) 
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 app.UseGlobalExceptionHandler();
 
 app.UseSwagger();
@@ -150,7 +153,7 @@ app.UseSwaggerUI(options =>
     options.RoutePrefix = string.Empty; // Set the Swagger UI at the root URL
 });
 
-app.UseCors(AllowLocalDevelopment);
+app.UseCors(allowLocalDevelopment);
 
 // Order of app.func matters. Authentication before Authorization. Both Auths before Controllers/Endpointss
 app.UseAuthentication();
@@ -159,6 +162,6 @@ app.UseAuthorization();
 app.ConfigUserLikeEndpoints();
 app.ConfigAuthEndpoints();
 app.ConfigUserEndpoints();
-
+app.ConfigReviewEndpoints();
 
 app.Run();

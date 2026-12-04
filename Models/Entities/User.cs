@@ -12,11 +12,14 @@ public class User
     public string Username { get; set; }
     public string Email { get; set; }  
     public string Password { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
     public string StreetAddress { get; set; }
     public string City { get; set; }
     public string State { get; set; }
     public string Zipcode { get; set; }
- 
+    public List<Review> Reviews { get; set; } = [];
+
     [NotMapped]
     public virtual List<UserLikeBusiness> UserLikeBusinesses { get; set; }
 }

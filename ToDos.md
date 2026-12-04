@@ -12,3 +12,10 @@
 9. Change JWT Keys/Secret to just JWT_KEY or JwtKey
 10. Swap out httpcontext for httpcontextaccessor
 11. Remove httpContext from endpoint /api/users/me
+12. Set up Config for Fluent library
+    a. remove annotations
+    b. load from assembly, onmodeling in db contexts
+    c. separate fluent api from OnModel
+        - each entity can be separated 
+13. Remove DevAppDbContext. 
+14. Switch Out User Secrets for Docker env values
